@@ -8,6 +8,30 @@
 
 ---
 
+## 0. Current Session Handoff (Agent: Read First)
+
+- **Last Updated:** 2026-12-21
+- **Latest Git Commit:** `1d3c4b5` (pushed to `origin/main`)
+- **Active Week:** **Week 2 — Build Done, Knowledge Test Pending**
+- **Exact Next Step:** Administer the **Week 2 In-Depth Knowledge Test** (closed-book, ~100 pts, graded into Section 2b & Section 3 below), then begin **Week 3 (Manual ReAct Loop)** concepts before writing code.
+- **Latest Verification:**
+  - `pytest tests/ -q`: **30 / 30 passing** (`0.53s`, 0 API calls)
+  - Live E2E check (`PRICE_SOURCE=live`, `gemini-3.5-flash-lite`, ~2 LLM calls): `get_portfolio_valuation` succeeded end-to-end (`default` = `$115,506.70`, Equity largest dollar gain `$21,780.00`).
+  - Baseline eval (`make eval`, Week 1): **24 / 25 (96.0%)** on `gemini-3.5-flash-lite` (commit `84240f7`; `edge_ambiguous` is a known eval-spec false negative).
+- **Strong Areas (Demonstrated):**
+  - Evals, non-determinism, false negatives & "best-of-3" flakiness risk (Week 1: 15/20)
+  - Rate limits (429), pacing vs. retry backoff & API quota math (Week 1: 17/20)
+  - Request vs. Response schema direction, `role: "tool"`, `tools` sent on every pass (re-verified + 5/5 MCQ)
+- **Weak Spots / Revisit List:**
+  - Watch for interview articulation (moving Week 1 scores from `4/5` → `5/5` — especially explaining `dispatch_tool_call` security boundary + server-side Pydantic defense-in-depth out loud)
+  - Week 2 concepts not yet tested: `PriceProvider` abstraction, Python compute tool vs. LLM-chained, `urllib.request` vs. `requests`, `LivePriceProvider` composite routing
+  - Backlog cleanup: `edge_ambiguous` assertion in [evals/prompts/eval_cases.py](evals/prompts/eval_cases.py)
+- **Repo Rules to Remember:**
+  - Learning-first: **concept → discussion → code → test → weekly in-depth test → update `tracker.md`**.
+  - Quota: **500 req/day hard cap** (Tier 1: `pytest` / `make eval-dry` = 0 calls; Tier 2: single prompt = ~2 calls; Tier 3: full 25-case `make eval` = milestones only).
+
+---
+
 ## Legend
 
 - **Status:** `✅ Done` · `🟡 In Progress` · `⬜ Not Started` · `⏸ Blocked`
@@ -72,9 +96,10 @@ Use this after each week to verify you *learned* the concept rather than just sh
 | 1 | 2-pass tool-calling loop & stateless message history | [x] | [x] | [x] | 4/5 | [notes_week1.md](docs/notes_week1.md) — `thought_signature` verified via MCQ |
 | 1 | Reproducible evals (temp 0, commit SHA, eval false negatives) | [x] | [x] | [x] | 4/5 | [notes_week1.md](docs/notes_week1.md) — 3 scoring checks verified via MCQ |
 | 1 | Rate limits (429), pacing & backoff | [x] | [x] | [x] | 4/5 | [notes_week1.md](docs/notes_week1.md) — 0-call Tier 1 verified via MCQ |
-| 2 | Provider abstraction (`PriceProvider` ABC) | [ ] | [ ] | [ ] | _/5 | — |
-| 2 | Multi-tool chaining ("compute" tool vs. raw lookup tool) | [ ] | [ ] | [ ] | _/5 | — |
-| 2 | API sandboxing & mock-vs-live boundaries | [ ] | [ ] | [ ] | _/5 | — |
+| 2 | Provider abstraction (`PriceProvider` ABC, `LivePriceProvider` routing) | [ ] | [ ] | [ ] | _/5 | [notes_week2.md](docs/notes_week2.md) — ready to test |
+| 2 | Multi-tool chaining ("compute" tool vs. raw lookup / LLM-chained) | [ ] | [ ] | [ ] | _/5 | [notes_week2.md](docs/notes_week2.md) — ready to test |
+| 2 | API sandboxing & mock-vs-live boundaries | [ ] | [ ] | [ ] | _/5 | [notes_week2.md](docs/notes_week2.md) — ready to test |
+| 2 | HTTP client trade-offs (`urllib.request` vs. `requests`) | [ ] | [ ] | [ ] | _/5 | [notes_week2.md](docs/notes_week2.md) — ready to test |
 | 3 | Manual ReAct loop (plan → act → observe → repeat) | [ ] | [ ] | [ ] | _/5 | — |
 | 3 | Conversation state memory & safety caps | [ ] | [ ] | [ ] | _/5 | — |
 | 3 | Custom loop vs. framework (LangGraph / Claude SDK) | [ ] | [ ] | [ ] | _/5 | — |
@@ -98,6 +123,10 @@ Use this after each week to verify you *learned* the concept rather than just sh
 | 11 | Server-Sent Events (SSE) vs. blocking / WebSockets | [ ] | [ ] | [ ] | _/5 | — |
 | 11 | TTFT & streaming intermediate tool statuses | [ ] | [ ] | [ ] | _/5 | — |
 | 12 | End-to-end architecture trade-offs & bottlenecks | [ ] | [ ] | [ ] | _/5 | — |
+| + | Supplemental: LLM mechanics (tokens, embeddings, attention, temp/top-p) | [ ] | [ ] | [ ] | _/5 | Do later (see [plan.md](plan.md)) |
+| + | Supplemental: Context management & compaction | [ ] | [ ] | [ ] | _/5 | Do later (see [plan.md](plan.md)) |
+| + | Supplemental: Model routing & provider fallbacks | [ ] | [ ] | [ ] | _/5 | Do later (see [plan.md](plan.md)) |
+| + | Supplemental: Deployment basics (Docker, `asyncio`, rate limiting) | [ ] | [ ] | [ ] | _/5 | Do later (see [plan.md](plan.md)) |
 
 ---
 
@@ -225,8 +254,10 @@ Use this after each week to verify you *learned* the concept rather than just sh
 
 - [ ] Fix `edge_ambiguous` assertion in [evals/prompts/eval_cases.py](evals/prompts/eval_cases.py) (accept either `GLD` or `XAUUSD` instead of requiring both).
 - [ ] Align [.env.example](.env.example) and [docs/architecture.md](docs/architecture.md) with actual provider setup (`GEMINI_API_KEY` + OpenAI fallback).
-- [ ] Add `eval-dry` to `.PHONY` and header comment in [Makefile](Makefile).
-- [ ] Decide which free live market-data APIs to use in Week 2 (e.g., `yfinance`, CoinGecko).
+- [x] Add `eval-dry` to `.PHONY` and header comment in [Makefile](Makefile).
+- [x] Decide & wire free live market-data APIs (`yfinance` for equities/bonds/gold, CoinGecko via `requests` for crypto).
+- [ ] Run Week 2 In-Depth Knowledge Test and log scores in `tracker.md`.
+- [ ] Check Week 1–12 progress against Supplemental blind-spot topics in [plan.md](plan.md).
 
 ---
 

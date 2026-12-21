@@ -9,3 +9,7 @@
 - Hard daily quota: 500 requests per day.
 - Conserve API calls: use dry-runs, unit tests, and targeted single-prompt tests during development.
 - Reserve full 25-case eval runs for milestone verification.
+
+# Session Context & Weekly Testing
+- At the start of every session, read `plan.md` and `tracker.md` (starting with Section 0: Current Session Handoff) to know the active week, what is done, user strengths/weak spots, and exact next step.
+- Administer an in-depth knowledge test at the end of every week, grade it honestly, teach any gaps, and update `tracker.md` (scores, checkboxes, and Section 0 handoff) yourself.

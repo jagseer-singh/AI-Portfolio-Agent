@@ -146,3 +146,13 @@ Because you have been running `make eval` and documenting incrementally, this we
 - [ ] Practice articulating system design choices, trade-offs, and scalability bottlenecks.
 
 **Key learning focus:** Communicating architecture decisions, justifying trade-offs with eval evidence, identifying bottlenecks and failure modes, and interview-ready system storytelling.
+
+---
+
+## Supplemental Topics (Blind-Spot Fillers — Do Later / 1–2 Hours Each)
+Lightweight conceptual add-ons to round out SDE interviews and day-to-day engineering without derailing the core 12 weeks:
+
+- [ ] **High-level LLM mechanics:** Intuitive grasp of tokens, embeddings, attention, context windows, and sampling controls (`temperature` / `top-p`) — no heavy math required.
+- [ ] **Context management & compaction:** Handling long conversations via truncation, summarization, and layered memory without overflowing context limits or blowing up token costs.
+- [ ] **Model routing & fallbacks:** Picking cheap/fast models for simple turns vs. strong models for hard turns, plus graceful fallbacks during provider outages or rate limits.
+- [ ] **Deployment basics:** Running the agent + PostgreSQL + MCP server cleanly (Docker, `asyncio` concurrency, multi-user rate limiting).
