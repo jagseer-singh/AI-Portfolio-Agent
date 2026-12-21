@@ -156,3 +156,7 @@ Lightweight conceptual add-ons to round out SDE interviews and day-to-day engine
 - [ ] **Context management & compaction:** Handling long conversations via truncation, summarization, and layered memory without overflowing context limits or blowing up token costs.
 - [ ] **Model routing & fallbacks:** Picking cheap/fast models for simple turns vs. strong models for hard turns, plus graceful fallbacks during provider outages or rate limits.
 - [ ] **Deployment basics:** Running the agent + PostgreSQL + MCP server cleanly (Docker, `asyncio` concurrency, multi-user rate limiting).
+- [ ] **Skills (`SKILL.md` / progressive disclosure):** Reusable instruction playbooks loaded only when relevant. Only the short name/description sits in context; the full playbook loads on demand — saving tokens compared to stuffing everything into `SYSTEM_PROMPT`.
+- [ ] **Rules (`GEMINI.md` / `AGENTS.md`):** Always-on instructions & guardrails (already in use in [`.agents/GEMINI.md`](.agents/GEMINI.md)).
+- [ ] **Hooks:** Deterministic scripts that run automatically on agent lifecycle events (e.g., auto-run `ruff` or `pytest` after every file edit, or block unsafe commands).
+- [ ] **Subagents / Multi-agent orchestration:** Spawning isolated helper agents with their own context window (useful for parallel work or keeping the main context clean — plus knowing when a single agent is simpler and cheaper).

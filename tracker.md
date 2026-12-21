@@ -132,6 +132,10 @@ Use this after each week to verify you *learned* the concept rather than just sh
 | + | Supplemental: Context management & compaction | [ ] | [ ] | [ ] | _/5 | Do later (see [plan.md](plan.md)) |
 | + | Supplemental: Model routing & provider fallbacks | [ ] | [ ] | [ ] | _/5 | Do later (see [plan.md](plan.md)) |
 | + | Supplemental: Deployment basics (Docker, `asyncio`, rate limiting) | [ ] | [ ] | [ ] | _/5 | Do later (see [plan.md](plan.md)) |
+| + | Supplemental: Skills (`SKILL.md` / progressive disclosure) | [ ] | [ ] | [ ] | _/5 | Do later (see [plan.md](plan.md)) |
+| + | Supplemental: Rules (`GEMINI.md` / `AGENTS.md`) | [ ] | [ ] | [ ] | _/5 | Do later (see [plan.md](plan.md)) |
+| + | Supplemental: Hooks (lifecycle scripts) | [ ] | [ ] | [ ] | _/5 | Do later (see [plan.md](plan.md)) |
+| + | Supplemental: Subagents / Multi-agent orchestration | [ ] | [ ] | [ ] | _/5 | Do later (see [plan.md](plan.md)) |
 
 ---
 
