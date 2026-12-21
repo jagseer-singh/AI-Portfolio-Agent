@@ -63,6 +63,10 @@ Equities: AAPL, MSFT, GOOGL, AMZN, TSLA, NVDA, META, JPM
 Bonds:    TLT, BND, AGG
 Gold:     GLD, XAUUSD
 Crypto:   BTC-USD, ETH-USD, SOL-USD
+
+Available mock portfolio accounts: default, conservative
+Use get_holdings to inspect positions and get_portfolio_valuation to calculate
+portfolio value, unrealized PnL, and allocation weights.
 """
 
 

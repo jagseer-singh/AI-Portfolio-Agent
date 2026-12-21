@@ -150,7 +150,7 @@ class TestDispatch:
 class TestToolDefinitions:
     def test_definitions_structure(self):
         tools = get_tool_definitions()
-        assert len(tools) == 2
+        assert len(tools) == 4
         for tool in tools:
             assert tool["type"] == "function"
             assert "name" in tool["function"]
@@ -162,3 +162,5 @@ class TestToolDefinitions:
         names = {t["function"]["name"] for t in tools}
         assert "get_asset_price" in names
         assert "get_multiple_asset_prices" in names
+        assert "get_holdings" in names
+        assert "get_portfolio_valuation" in names

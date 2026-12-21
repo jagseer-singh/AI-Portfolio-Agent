@@ -127,8 +127,45 @@ the harness automatically runs each case 3 times and keeps the best result.
 
 ---
 
-### Week 2 — Capstone Setup & Multi-Asset APIs
-*[Planned]*
+### Week 2 — Capstone Setup & Multi-Asset APIs ✓
+
+**Goal**: Add safe mock holdings, pluggable live market data providers, and a deterministic portfolio valuation chaining tool.
+
+#### 3.2.1 Provider Abstraction (`src/tools/price_provider.py`)
+
+`PriceProvider` isolates tool logic from where prices come from, controlled by `PRICE_SOURCE`:
+
+| `PRICE_SOURCE` | Provider | Assets |
+|---|---|---|
+| `mock` *(default)* | `MockPriceProvider` | All 16 static symbols (deterministic for `pytest` & `make eval`) |
+| `yahoo` | `YahooPriceProvider` (`yfinance`) | Equities, bonds, gold (`XAUUSD` mapped to `GC=F`) |
+| `coingecko` | `CoinGeckoPriceProvider` (`requests`) | Crypto (`BTC-USD`, `ETH-USD`, `SOL-USD`) |
+| `live` | `LivePriceProvider` (composite router) | Auto-routes `CRYPTO` → CoinGecko, all others → Yahoo Finance |
+
+#### 3.2.2 Mock Brokerage Boundary (`src/tools/holdings.py`)
+
+Static `MOCK_PORTFOLIOS` (`default` with 10 positions; `conservative` with 4 positions) simulates a brokerage API without ever touching real credentials or live accounts. Supports optional `asset_class_filter`.
+
+#### 3.2.3 Multi-Tool Chaining Flow (`src/tools/valuation.py`)
+
+`get_portfolio_valuation` acts as a deterministic **compute tool**:
+
+```text
+LLM (Pass 1)
+  └─► dispatch_tool_call("get_portfolio_valuation", {"account_id": "default"})
+        ├─► execute_get_holdings(account_id)
+        ├─► for each holding: get_price_provider().get_price(...)
+        │     ├─► mock (evals / pytest)
+        │     └─► live: CRYPTO → CoinGecko | EQUITY/BOND/GOLD → Yahoo Finance
+        └─► computes cost basis, market value, unrealized PnL, weights, class breakdown
+LLM (Pass 2) ◄─ exact JSON results (zero LLM arithmetic)
+```
+
+All 4 tools (`get_asset_price`, `get_multiple_asset_prices`, `get_holdings`, `get_portfolio_valuation`) are registered in `TOOL_REGISTRY` (`src/tools/mock_data.py`) and exported via `get_tool_definitions()` (`src/tools/schemas.py`).
+
+#### 3.2.4 Test Coverage
+
+30 unit tests total (18 Week 1 + 12 Week 2) with all network calls mocked (`0` API calls).
 
 ### Week 3 — Manual ReAct Loop
 *[Planned]*

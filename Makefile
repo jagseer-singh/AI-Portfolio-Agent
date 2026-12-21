@@ -4,13 +4,14 @@
 #   make test     — run unit tests
 #   make eval     — run eval suite (temperature 0, logs git commit + model)
 #   make eval-3x  — run eval 3× per case (for non-zero temperature)
+#   make eval-dry — list eval cases without calling the LLM
 #   make demo     — run interactive demo
 #   make lint     — run ruff linter
 
 PYTHON = .venv/Scripts/python.exe
 PIP    = .venv/Scripts/pip.exe
 
-.PHONY: test eval eval-3x demo lint setup clean
+.PHONY: test eval eval-3x eval-dry demo lint setup clean
 
 # ─── Setup ──────────────────────────────────────────────────────────────────
 setup:

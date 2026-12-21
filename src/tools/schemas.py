@@ -85,6 +85,9 @@ class MultipleAssetPricesResponse(BaseModel):
 # --------------------------------------------------------------------------- #
 def get_tool_definitions() -> list[dict]:
     """Return OpenAI-compatible tool definitions derived from our Pydantic schemas."""
+    from src.tools.holdings import GetHoldingsRequest
+    from src.tools.valuation import GetPortfolioValuationRequest
+
     return [
         {
             "type": "function",
@@ -106,6 +109,30 @@ def get_tool_definitions() -> list[dict]:
                     "Fetch current prices for multiple assets in a single batch call."
                 ),
                 "parameters": GetMultipleAssetPricesRequest.model_json_schema(),
+                "strict": True,
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_holdings",
+                "description": (
+                    "Fetch portfolio positions for a mock brokerage account "
+                    "('default' or 'conservative'). Optionally filter by asset class."
+                ),
+                "parameters": GetHoldingsRequest.model_json_schema(),
+                "strict": True,
+            },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "get_portfolio_valuation",
+                "description": (
+                    "Compute current portfolio valuation by chaining holdings lookup, "
+                    "asset prices, cost basis, market value, unrealized PnL, and allocation weights."
+                ),
+                "parameters": GetPortfolioValuationRequest.model_json_schema(),
                 "strict": True,
             },
         },

@@ -1,0 +1,238 @@
+# Portfolio Management Agent — Progress & Knowledge Tracker
+
+> **Purpose:** Track two things side-by-side:
+> 1. **Project progress** — what's built, tested, and measured in `make eval`.
+> 2. **Knowledge progress** — what you actually understand and can explain out loud without notes.
+>
+> **Companion Plan:** [plan.md](plan.md)
+
+---
+
+## Legend
+
+- **Status:** `✅ Done` · `🟡 In Progress` · `⬜ Not Started` · `⏸ Blocked`
+- **Confidence (1–5):**
+  - `1` = Heard the term, fuzzy on how it works
+  - `2` = Recognize it when reading code
+  - `3` = Understand the flow and can build with references
+  - `4` = Can implement and debug independently
+  - `5` = Can teach it and defend trade-offs in an interview
+
+---
+
+## 1. 12-Week Overview Dashboard
+
+| Week | Topic | Build Status | Knowledge Confidence (1–5) | Milestone Eval / Evidence | Notes |
+|---:|---|---|---:|---|---|
+| 1 | Pydantic, Trustworthy Evals & Baseline Metrics | ✅ Done | **4.0/5** (Test: 64/100 → MCQ: 5/5) | **24/25 (96.0%)** on `gemini-3.5-flash-lite` | [docs/notes_week1.md](docs/notes_week1.md) |
+| 2 | Capstone Setup & Multi-Asset APIs | ✅ Done *(test pending)* | _/5 | Live E2E ✓ (`gemini-3.5-flash-lite`, `get_portfolio_valuation`, `PRICE_SOURCE=live`) · `pytest` 30/30 | [docs/notes_week2.md](docs/notes_week2.md) |
+| 3 | Manual ReAct Loop | ⬜ Not Started | _/5 | — | — |
+| 4 | Secure MCP Server for Ledger | ⬜ Not Started | _/5 | — | — |
+| 5 | MCP Integration & Advanced Evals | ⬜ Not Started | _/5 | — | — |
+| 6 | Golden Evals & `pgvector` | ⬜ Not Started | _/5 | — | — |
+| 7 | RRF Hybrid Search | ⬜ Not Started | _/5 | — | — |
+| 8 | Reranking, Deterministic Math & Citations | ⬜ Not Started | _/5 | — | — |
+| 9 | Observability & Prefix Caching | ⬜ Not Started | _/5 | — | — |
+| 10 | Idempotent Writes & Injection Defenses | ⬜ Not Started | _/5 | — | — |
+| 11 | Streaming Responses (SSE) | ⬜ Not Started | _/5 | — | — |
+| 12 | Final Polish & System Design Review | ⬜ Not Started | _/5 | — | — |
+
+---
+
+## 2. Eval Metrics History
+
+Source of truth: [evals/results/eval_log.csv](evals/results/eval_log.csv)
+
+| Date (UTC) | Git Commit | Model | Temp | Cases | Passed | Pass Rate | Notes |
+|---|---|---|---|---:|---:|---:|---|
+| 2026-11-10 | `84240f7` | `gemini-3.5-flash` | 0.0 | 25 | 5 | 20% | Initial run (early rate-limit/model test) |
+| 2026-11-10 | `84240f7` | `gemini-3.5-flash` | 0.0 | 25 | 0 | 0% | Run hit errors / 429s |
+| 2026-11-10 | `84240f7` | `gemini-3.5-flash` | 0.0 | 25 | 0 | 0% | Run hit errors / 429s |
+| 2026-11-10 | `84240f7` | `gemini-3.5-flash` | 0.0 | 25 | 0 | 0% | Run hit errors / 429s |
+| 2026-11-10 | `84240f7` | `gemini-3.5-flash-lite` | 0.0 | 25 | **24** | **96%** | **Week 1 baseline** (`edge_ambiguous` false negative) |
+
+---
+
+## 2b. Weekly Knowledge Test Log
+
+| Week | Date | Score | Avg Confidence | Strongest Areas | Gaps to Revisit |
+|---:|---|---:|---:|---|---|
+| 1 | 2026-12-21 | **64 / 100** → **5/5 MCQ** | **4.0 / 5** | All 5 Week 1 areas locked in after gap review & MCQ re-check | Minor follow-up: practice explaining `dispatch_tool_call` + defense-in-depth out loud for interviews (4→5) |
+
+---
+
+## 3. Knowledge Mastery Matrix
+
+Use this after each week to verify you *learned* the concept rather than just shipping code.
+
+| Week | Core Concept | Can Explain Why It Exists? | Can Trace Data Flow? | Knows Trade-offs / Failure Modes? | Confidence (1–5) | Study Note / Link |
+|---:|---|:-:|:-:|---|---:|---|
+| 1 | Structured tool calling (`strict: True`, JSON Schema via Pydantic) | [x] | [x] | [x] | 4/5 | [notes_week1.md](docs/notes_week1.md) — Req/Resp flow + `currency` check verified |
+| 1 | Dispatcher pattern (`TOOL_REGISTRY` + `model_validate`) | [x] | [x] | [x] | 4/5 | [notes_week1.md](docs/notes_week1.md) — local execution verified via MCQ |
+| 1 | 2-pass tool-calling loop & stateless message history | [x] | [x] | [x] | 4/5 | [notes_week1.md](docs/notes_week1.md) — `thought_signature` verified via MCQ |
+| 1 | Reproducible evals (temp 0, commit SHA, eval false negatives) | [x] | [x] | [x] | 4/5 | [notes_week1.md](docs/notes_week1.md) — 3 scoring checks verified via MCQ |
+| 1 | Rate limits (429), pacing & backoff | [x] | [x] | [x] | 4/5 | [notes_week1.md](docs/notes_week1.md) — 0-call Tier 1 verified via MCQ |
+| 2 | Provider abstraction (`PriceProvider` ABC) | [ ] | [ ] | [ ] | _/5 | — |
+| 2 | Multi-tool chaining ("compute" tool vs. raw lookup tool) | [ ] | [ ] | [ ] | _/5 | — |
+| 2 | API sandboxing & mock-vs-live boundaries | [ ] | [ ] | [ ] | _/5 | — |
+| 3 | Manual ReAct loop (plan → act → observe → repeat) | [ ] | [ ] | [ ] | _/5 | — |
+| 3 | Conversation state memory & safety caps | [ ] | [ ] | [ ] | _/5 | — |
+| 3 | Custom loop vs. framework (LangGraph / Claude SDK) | [ ] | [ ] | [ ] | _/5 | — |
+| 4 | MCP protocol (resources, tools, host/client/server) | [ ] | [ ] | [ ] | _/5 | — |
+| 4 | Read-only DB roles & parameterized SQL queries | [ ] | [ ] | [ ] | _/5 | — |
+| 4 | `stdio` vs. HTTP MCP transports | [ ] | [ ] | [ ] | _/5 | — |
+| 5 | Dynamic tool discovery via MCP client | [ ] | [ ] | [ ] | _/5 | — |
+| 5 | Measuring tool-selection error deltas on vague prompts | [ ] | [ ] | [ ] | _/5 | — |
+| 6 | Chunking strategies & document ingestion | [ ] | [ ] | [ ] | _/5 | — |
+| 6 | Vector embeddings & `pgvector` schema/indexing | [ ] | [ ] | [ ] | _/5 | — |
+| 6 | Designing golden Q&A retrieval datasets | [ ] | [ ] | [ ] | _/5 | — |
+| 7 | BM25 lexical search vs. dense vector similarity | [ ] | [ ] | [ ] | _/5 | — |
+| 7 | Reciprocal Rank Fusion (RRF) math & tuning | [ ] | [ ] | [ ] | _/5 | — |
+| 8 | Cross-encoder reranking vs. bi-encoder retrieval | [ ] | [ ] | [ ] | _/5 | — |
+| 8 | Deterministic citation & math verification | [ ] | [ ] | [ ] | _/5 | — |
+| 8 | Calibrating LLM-as-a-judge against human labels | [ ] | [ ] | [ ] | _/5 | — |
+| 9 | Tracing & span latency analysis (LangSmith / OTel) | [ ] | [ ] | [ ] | _/5 | — |
+| 9 | Prefix caching (min prefix size, TTL, token math) | [ ] | [ ] | [ ] | _/5 | — |
+| 10 | Idempotency keys & separate write-scoped DB roles | [ ] | [ ] | [ ] | _/5 | — |
+| 10 | Indirect prompt injection & post-retrieval tool restriction | [ ] | [ ] | [ ] | _/5 | — |
+| 11 | Server-Sent Events (SSE) vs. blocking / WebSockets | [ ] | [ ] | [ ] | _/5 | — |
+| 11 | TTFT & streaming intermediate tool statuses | [ ] | [ ] | [ ] | _/5 | — |
+| 12 | End-to-end architecture trade-offs & bottlenecks | [ ] | [ ] | [ ] | _/5 | — |
+
+---
+
+## 4. Week-by-Week Checklist
+
+### Week 1: Pydantic, Trustworthy Evals & Baseline Metrics — `✅ Done`
+**Project tasks:**
+- [x] Strict Pydantic JSON schemas for asset prices ([src/tools/schemas.py](src/tools/schemas.py))
+- [x] Mock price book & dispatcher ([src/tools/mock_data.py](src/tools/mock_data.py))
+- [x] LLM client with tool-call loop & 429 retry ([src/agent/llm_client.py](src/agent/llm_client.py))
+- [x] Eval harness with 25 prompts + `make eval` at temp 0 ([src/evals/run_eval.py](src/evals/run_eval.py), [evals/prompts/eval_cases.py](evals/prompts/eval_cases.py))
+- [x] Log git commit, model, and temperature per eval run ([evals/results/eval_log.csv](evals/results/eval_log.csv))
+- [x] Draft architecture doc ([docs/architecture.md](docs/architecture.md)) & study notes ([docs/notes_week1.md](docs/notes_week1.md))
+- [x] 18 unit tests written ([tests/test_schemas_and_tools.py](tests/test_schemas_and_tools.py))
+
+**Knowledge check (explain in your own words):**
+- [x] Why does `strict: True` + Pydantic validation beat trusting raw JSON from the LLM?
+- [x] Why must the `assistant` message with `tool_calls` appear before `role: "tool"` messages?
+- [x] Why was `edge_ambiguous` a false negative rather than a model failure?
+
+---
+
+### Week 2: Capstone Setup & Multi-Asset APIs — `✅ Build Done (Test Pending)`
+**Project tasks:**
+- [x] Draft pluggable price provider interface ([src/tools/price_provider.py](src/tools/price_provider.py)) *(now includes Yahoo Finance, CoinGecko & composite `LivePriceProvider`)*
+- [x] Draft mock brokerage holdings tool ([src/tools/holdings.py](src/tools/holdings.py))
+- [x] Draft portfolio valuation chaining tool ([src/tools/valuation.py](src/tools/valuation.py))
+- [x] Wire `holdings` and `valuation` into `schemas.py` (`get_tool_definitions()`) and `TOOL_REGISTRY`
+- [x] Connect `mock_data.py` & `valuation.py` to `get_price_provider()` instead of reading `MOCK_PRICES` directly
+- [x] Add live market data providers (`yfinance` for equities/bonds/gold + CoinGecko free API for crypto)
+- [x] Write unit tests for `price_provider.py`, `holdings.py`, and `valuation.py` (30/30 passing)
+- [x] Update [docs/architecture.md](docs/architecture.md) with the API chaining flow
+- [x] Write [docs/notes_week2.md](docs/notes_week2.md)
+
+**Knowledge check:**
+- [ ] What problem does the `PriceProvider` abstract interface solve for testing and evals?
+- [ ] When should you chain tools inside Python (`valuation.py`) vs. letting the LLM chain them?
+- [ ] When is `urllib.request` enough vs. reaching for `requests`?
+
+---
+
+### Week 3: Manual ReAct Loop — `⬜ Not Started`
+- [ ] Basic ~100-line ReAct loop (call → execute → append → repeat)
+- [ ] Simple conversation state memory across turns
+- [ ] *(Optional)* Time-boxed 1–2 hour port to LangGraph or Claude SDK
+- [ ] Study notes (`docs/notes_week3.md`)
+
+---
+
+### Week 4: Secure MCP Server for Ledger — `⬜ Not Started`
+- [ ] PostgreSQL instance with mock portfolio ledger & trade history
+- [ ] MCP server with parameterized queries via read-only DB role
+- [ ] Document `stdio` vs. HTTP transport comparison
+- [ ] Study notes (`docs/notes_week4.md`)
+
+---
+
+### Week 5: MCP Integration & Advanced Evals — `⬜ Not Started`
+- [ ] Connect agent client to MCP server for dynamic tool discovery
+- [ ] Verify agent identifies and queries the SQL ledger
+- [ ] Run prompt variations & log tool-selection error-rate deltas
+- [ ] Study notes (`docs/notes_week5.md`)
+
+---
+
+### Week 6: Golden Evals & `pgvector` — `⬜ Not Started`
+- [ ] Parse and chunk market news & macro transcripts
+- [ ] Generate embeddings & load into `pgvector`
+- [ ] Hand-write 30–50 golden Q&A pairs for retrieval baseline
+- [ ] Add `pgvector` schema to [docs/architecture.md](docs/architecture.md)
+- [ ] Study notes (`docs/notes_week6.md`)
+
+---
+
+### Week 7: RRF Hybrid Search — `⬜ Not Started`
+- [ ] Implement BM25 keyword search (`rank_bm25` or Postgres extension)
+- [ ] Combine vector + BM25 using Reciprocal Rank Fusion (RRF)
+- [ ] Measure retrieval accuracy delta on golden set via `make eval`
+- [ ] Study notes (`docs/notes_week7.md`)
+
+---
+
+### Week 8: Reranking, Deterministic Math & Citations — `⬜ Not Started`
+- [ ] Integrate cross-encoder reranker (e.g., Cohere Rerank)
+- [ ] Enforce & deterministically validate cited chunk IDs against retrieved set
+- [ ] Compute expected rebalancing math deterministically in code
+- [ ] Calibrate LLM-as-a-judge for groundedness against 10–15 hand-labeled answers
+- [ ] Study notes (`docs/notes_week8.md`)
+
+---
+
+### Week 9: Observability & Prefix Caching — `⬜ Not Started`
+- [ ] Integrate LangSmith or OpenTelemetry tracing
+- [ ] Verify model's minimum cacheable prefix size & structure system prompt + tools + policy block
+- [ ] Run `make eval` back-to-back to catch short cache TTLs & analyze token math
+- [ ] Study notes (`docs/notes_week9.md`)
+
+---
+
+### Week 10: Idempotent Writes & Injection Defenses — `⬜ Not Started`
+- [ ] Write tool inserting into `suggestions` (`pending approval`) via separate write-scoped DB role
+- [ ] Implement idempotency keys & retry safety
+- [ ] Restrict callable tools after untrusted retrieved text enters context
+- [ ] Add poisoned PDF as strict pass/fail test case in `make eval`
+- [ ] Study notes (`docs/notes_week10.md`)
+
+---
+
+### Week 11: Streaming Responses — `⬜ Not Started`
+- [ ] SSE endpoints streaming generation tokens
+- [ ] Stream intermediate agent thoughts/tool statuses & mock trade suggestions to UI
+- [ ] Compare streaming vs. blocking UX and update [docs/architecture.md](docs/architecture.md)
+- [ ] Study notes (`docs/notes_week11.md`)
+
+---
+
+### Week 12: Final Polish & System Design Review — `⬜ Not Started`
+- [ ] Polish codebase & analyze full `eval_log.csv` history
+- [ ] Finalize architecture diagram (agent, MCP server, `pgvector`)
+- [ ] Rehearse system design trade-offs, failure modes, and scaling bottlenecks
+
+---
+
+## 5. Backlog / Open Questions
+
+- [ ] Fix `edge_ambiguous` assertion in [evals/prompts/eval_cases.py](evals/prompts/eval_cases.py) (accept either `GLD` or `XAUUSD` instead of requiring both).
+- [ ] Align [.env.example](.env.example) and [docs/architecture.md](docs/architecture.md) with actual provider setup (`GEMINI_API_KEY` + OpenAI fallback).
+- [ ] Add `eval-dry` to `.PHONY` and header comment in [Makefile](Makefile).
+- [ ] Decide which free live market-data APIs to use in Week 2 (e.g., `yfinance`, CoinGecko).
+
+---
+
+## 6. How to Use This Tracker
+
+1. **Before coding a task:** Understand the concept first and discuss trade-offs before writing code.
+2. **After finishing a task:** Tick the build box **only** after verifying with unit tests / dry-run / demo.
+3. **End of each week (In-Depth Knowledge Test):** I administer an in-depth test covering that week's concepts, data flow, debugging, and trade-offs. Based on your answers, I grade each area, explain gaps, and **update your Confidence (1–5) scores and Knowledge Matrix checkboxes directly here**.
+4. **Milestones only:** Run full `make eval` sparingly to stay within the **500 requests/day** quota and log each result row in Section 2.

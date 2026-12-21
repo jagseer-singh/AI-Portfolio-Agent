@@ -14,17 +14,12 @@ from datetime import datetime, timezone
 
 from pydantic import BaseModel, Field
 
-from src.tools.schemas import AssetClass
 from src.tools.holdings import (
     GetHoldingsRequest,
-    Holding,
     execute_get_holdings,
 )
-from src.tools.mock_data import (
-    execute_get_asset_price,
-    MOCK_PRICES,
-)
-from src.tools.schemas import GetAssetPriceRequest
+from src.tools.price_provider import get_price_provider
+from src.tools.schemas import AssetClass, GetAssetPriceRequest
 
 
 # --------------------------------------------------------------------------- #
@@ -116,7 +111,7 @@ def execute_portfolio_valuation(
                 symbol=holding.symbol,
                 asset_class=holding.asset_class,
             )
-            price_resp = execute_get_asset_price(price_req)
+            price_resp = get_price_provider().get_price(price_req)
             current_price = price_resp.price
         except ValueError:
             # Price not available — use average cost as fallback

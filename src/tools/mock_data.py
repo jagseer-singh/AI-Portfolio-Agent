@@ -8,14 +8,19 @@ without any network dependency.
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from typing import Optional
 
+from src.tools.holdings import GetHoldingsRequest, execute_get_holdings
+from src.tools.price_provider import get_price_provider
 from src.tools.schemas import (
     AssetClass,
     AssetPriceResponse,
     GetAssetPriceRequest,
     GetMultipleAssetPricesRequest,
     MultipleAssetPricesResponse,
+)
+from src.tools.valuation import (
+    GetPortfolioValuationRequest,
+    execute_portfolio_valuation,
 )
 
 # --------------------------------------------------------------------------- #
@@ -53,20 +58,8 @@ def _now_iso() -> str:
 #  Tool implementations
 # --------------------------------------------------------------------------- #
 def execute_get_asset_price(request: GetAssetPriceRequest) -> AssetPriceResponse:
-    """Execute the get_asset_price tool against mock data."""
-    symbol = request.symbol.upper()
-    if symbol not in MOCK_PRICES:
-        raise ValueError(f"Unknown symbol: {symbol}")
-
-    entry = MOCK_PRICES[symbol]
-    return AssetPriceResponse(
-        symbol=symbol,
-        asset_class=entry["asset_class"],
-        price=entry["price"],
-        currency=request.currency,
-        source="mock",
-        timestamp=_now_iso(),
-    )
+    """Execute the get_asset_price tool using the active price provider."""
+    return get_price_provider().get_price(request)
 
 
 def execute_get_multiple_asset_prices(
@@ -93,6 +86,11 @@ TOOL_REGISTRY = {
     "get_multiple_asset_prices": (
         GetMultipleAssetPricesRequest,
         execute_get_multiple_asset_prices,
+    ),
+    "get_holdings": (GetHoldingsRequest, execute_get_holdings),
+    "get_portfolio_valuation": (
+        GetPortfolioValuationRequest,
+        execute_portfolio_valuation,
     ),
 }
 
