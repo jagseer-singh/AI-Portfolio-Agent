@@ -15,10 +15,11 @@
 - **Active Week:** **Week 4 — Secure MCP Server for Ledger (Ready to Start — Concept First)**
 - **Exact Next Step:** Quick 2-minute gap check on Week 3/Week 2 weak spots (`max_turns` eviction vs. loop stop, `repeated_tool_call` compact turn, `raise_for_status()`, and `PRICE_SOURCE=mock` = price API not LLM quota), then start **Week 4 concepts** (MCP architecture, read-only DB roles, parameterized SQL, `stdio` vs. HTTP transport).
 - **Latest Verification:**
+  - **Hardened Eval (`make eval`, post-Week 3, commit `4818460`):** **`44 / 46 (95.7%)`** on `gemini-3.5-flash-lite` (temp `0.0`, `PRICE_SOURCE=mock`): `multi_turn` **6/6**, `no_tool` **6/6**, `holdings` **4/4**, `multi` **3/3**, `edge_ambiguous` ✓, typos **2/2**! Only 2 fails: `val_unknown_acct` (real model miss — silently substituted `default` for `"retirement"`) and `edge_unknown` (eval synonym miss — said `"not a recognized"`).
   - **Week 3 Knowledge Test:** **`76.5 / 100`** (`3.3 / 5` avg confidence; Q1 15/15, Q2 14/15, Q5 9/10)
-  - `pytest tests/ -q`: **37 / 37 passing** (`0.71s`, 0 API calls)
+  - `pytest tests/ -q`: **45 / 45 passing** (`0.62s`, 0 API calls)
   - Live 3-turn E2E smoke test (`PRICE_SOURCE=mock`, `ReActAgent(full_recent_turns=2)`, ~5 LLM calls): Turn 1 fetched `get_portfolio_valuation` (`$118,207.75`), Turn 2 answered from memory (`0` tool calls, `BTC-USD +$13,216.05`), Turn 3 reused `default` and fetched `conservative` (`$105,814.00`).
-  - Baseline eval (`make eval`, Week 1): **24 / 25 (96.0%)** on `gemini-3.5-flash-lite` (commit `84240f7`; `edge_ambiguous` is a known eval-spec false negative).
+  - Baseline eval (`make eval`, Week 1): **24 / 25 (96.0%)** on `gemini-3.5-flash-lite` (commit `84240f7`; old lenient scorer).
 - **Strong Areas (Demonstrated):**
   - ReAct loop flow, termination & exact multi-turn message trace (Week 3: **Q1 15/15, Q2 14/15**)
   - Tokens vs. calls eval methodology & quadratic history tax (Week 3: **Q5 9/10**)
@@ -78,7 +79,8 @@ Source of truth: [evals/results/eval_log.csv](evals/results/eval_log.csv)
 | 2026-11-10 | `84240f7` | `gemini-3.5-flash` | 0.0 | 25 | 0 | 0% | Run hit errors / 429s |
 | 2026-11-10 | `84240f7` | `gemini-3.5-flash` | 0.0 | 25 | 0 | 0% | Run hit errors / 429s |
 | 2026-11-10 | `84240f7` | `gemini-3.5-flash` | 0.0 | 25 | 0 | 0% | Run hit errors / 429s |
-| 2026-11-10 | `84240f7` | `gemini-3.5-flash-lite` | 0.0 | 25 | **24** | **96%** | **Week 1 baseline** (`edge_ambiguous` false negative) |
+| 2026-11-10 | `84240f7` | `gemini-3.5-flash-lite` | 0.0 | 25 | **24** | **96%** | **Week 1 baseline** (`edge_ambiguous` false negative; old lenient scorer) |
+| 2026-12-22 | `4818460` | `gemini-3.5-flash-lite` | 0.0 | 46 | **44** | **95.7%** | **Post-Week 3 hardened eval** (strict tool/args/all-answer checks, `multi_turn` 6/6, `no_tool` 6/6, `holdings` 4/4, `valuation` 3/4, `edge` 4/5) |
 
 ---
 
@@ -265,7 +267,9 @@ Use this after each week to verify you *learned* the concept rather than just sh
 
 ## 5. Backlog / Open Questions
 
-- [ ] Fix `edge_ambiguous` assertion in [evals/prompts/eval_cases.py](evals/prompts/eval_cases.py) (accept either `GLD` or `XAUUSD` instead of requiring both).
+- [x] Fix `edge_ambiguous` assertion in [evals/prompts/eval_cases.py](evals/prompts/eval_cases.py) (uses `expected_any_symbols=["GLD", "XAUUSD"]` — passes in `44/46` eval!).
+- [x] Fix silent `average_cost` fallback in [src/tools/valuation.py](src/tools/valuation.py) (`price_source`, `price_stale`, top-level `warnings`).
+- [ ] Add `"not a recognized"` / `"unrecognized"` synonym to `edge_unknown` and tighten `SYSTEM_PROMPT` / `account_id` handling so `"retirement"` isn't silently mapped to `"default"` (`val_unknown_acct`).
 - [ ] Align [.env.example](.env.example) and [docs/architecture.md](docs/architecture.md) with actual provider setup (`GEMINI_API_KEY` + OpenAI fallback).
 - [x] Add `eval-dry` to `.PHONY` and header comment in [Makefile](Makefile).
 - [x] Decide & wire free live market-data APIs (`yfinance` for equities/bonds/gold, CoinGecko via `requests` for crypto).

@@ -201,3 +201,37 @@ class TestHoldingsAndValuation:
         assert v_data["total_market_value"] > 0
         assert v_data["positions"] == []
         assert v_data["asset_class_breakdown"] == []
+        assert v_data["warnings"] == []
+
+    def test_valuation_missing_price_flags_stale_and_warns(self):
+        class _PartialProvider(PriceProvider):
+            def get_price(self, request: GetAssetPriceRequest) -> AssetPriceResponse:
+                if request.symbol == "TLT":
+                    raise ValueError("Feed down")
+                return AssetPriceResponse(
+                    symbol=request.symbol.upper(),
+                    asset_class=request.asset_class,
+                    price=100.0,
+                    currency="USD",
+                    source="partial_live",
+                    timestamp="2026-12-22T00:00:00+00:00",
+                )
+
+            def source_name(self) -> str:
+                return "partial_live"
+
+        set_price_provider(_PartialProvider())
+        resp = execute_portfolio_valuation(
+            GetPortfolioValuationRequest(account_id="conservative", include_breakdown=True)
+        )
+        tlt = next(p for p in resp.positions if p.symbol == "TLT")
+        bnd = next(p for p in resp.positions if p.symbol == "BND")
+
+        assert tlt.price_stale is True
+        assert tlt.price_source == "fallback_average_cost"
+        assert tlt.current_price == tlt.average_cost
+        assert tlt.unrealized_pnl == 0.0
+        assert bnd.price_stale is False
+        assert bnd.price_source == "partial_live"
+        assert len(resp.warnings) == 1
+        assert "TLT" in resp.warnings[0]

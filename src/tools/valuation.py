@@ -46,6 +46,14 @@ class PositionValuation(BaseModel):
     quantity: float
     average_cost: float
     current_price: float
+    price_source: str = Field(
+        default="unknown",
+        description="Provider that supplied current_price, or 'fallback_average_cost'.",
+    )
+    price_stale: bool = Field(
+        default=False,
+        description="True when live/mock lookup failed and average_cost was substituted.",
+    )
     cost_basis: float = Field(..., description="quantity × average_cost")
     market_value: float = Field(..., description="quantity × current_price")
     unrealized_pnl: float = Field(..., description="market_value − cost_basis")
@@ -77,6 +85,10 @@ class PortfolioValuationResponse(BaseModel):
     total_unrealized_pnl_pct: float
     positions: list[PositionValuation] = Field(default_factory=list)
     asset_class_breakdown: list[AssetClassBreakdown] = Field(default_factory=list)
+    warnings: list[str] = Field(
+        default_factory=list,
+        description="Explicit warnings (e.g., missing prices that fell back to average_cost).",
+    )
     timestamp: str
     currency: str = "USD"
 
@@ -101,6 +113,7 @@ def execute_portfolio_valuation(
 
     # Step 2: Fetch prices and compute per-position valuations
     positions: list[PositionValuation] = []
+    warnings: list[str] = []
     total_cost = 0.0
     total_value = 0.0
 
@@ -113,9 +126,16 @@ def execute_portfolio_valuation(
             )
             price_resp = get_price_provider().get_price(price_req)
             current_price = price_resp.price
+            price_source = price_resp.source
+            price_stale = False
         except ValueError:
-            # Price not available — use average cost as fallback
             current_price = holding.average_cost
+            price_source = "fallback_average_cost"
+            price_stale = True
+            warnings.append(
+                f"Price unavailable for {holding.symbol}; substituted average_cost "
+                f"({holding.average_cost:.2f}) — unrealized PnL shown as 0.00 and may be stale."
+            )
 
         cost_basis = holding.quantity * holding.average_cost
         market_value = holding.quantity * current_price
@@ -132,6 +152,8 @@ def execute_portfolio_valuation(
                 quantity=holding.quantity,
                 average_cost=holding.average_cost,
                 current_price=current_price,
+                price_source=price_source,
+                price_stale=price_stale,
                 cost_basis=round(cost_basis, 2),
                 market_value=round(market_value, 2),
                 unrealized_pnl=round(pnl, 2),
@@ -181,5 +203,6 @@ def execute_portfolio_valuation(
         ),
         positions=positions if request.include_breakdown else [],
         asset_class_breakdown=breakdowns if request.include_breakdown else [],
+        warnings=warnings,
         timestamp=datetime.now(timezone.utc).isoformat(),
     )
