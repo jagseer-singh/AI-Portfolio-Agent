@@ -9,17 +9,13 @@ Wraps the OpenAI chat-completions API to:
 
 from __future__ import annotations
 
-import json
 import os
-import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Optional
 
 from dotenv import load_dotenv
-from openai import OpenAI
 
-from src.tools.mock_data import dispatch_tool_call
-from src.tools.schemas import get_tool_definitions
+from src.agent.react_agent import AgentResponse, ReActAgent, ReActStep, ToolCallResult
 
 load_dotenv()
 
@@ -67,27 +63,11 @@ Crypto:   BTC-USD, ETH-USD, SOL-USD
 Available mock portfolio accounts: default, conservative
 Use get_holdings to inspect positions and get_portfolio_valuation to calculate
 portfolio value, unrealized PnL, and allocation weights.
+
+For follow-up questions about data already fetched in the previous turn, reuse
+the prior tool output when appropriate. When the user asks for fresh, current,
+or latest prices again, re-call the tool.
 """
-
-
-@dataclass
-class ToolCallResult:
-    """Record of a single tool call and its outcome."""
-
-    tool_name: str
-    arguments: dict
-    result_json: str
-    success: bool
-    error: Optional[str] = None
-
-
-@dataclass
-class AgentResponse:
-    """Full response from one agent turn (may involve multiple tool calls)."""
-
-    final_text: str
-    tool_calls: list[ToolCallResult] = field(default_factory=list)
-    raw_messages: list[dict] = field(default_factory=list)
 
 
 def run_agent(
@@ -95,83 +75,6 @@ def run_agent(
     config: LLMConfig | None = None,
     system_prompt: str = SYSTEM_PROMPT,
 ) -> AgentResponse:
-    """
-    Send *user_prompt* to the LLM, execute any tool calls it makes, and
-    return the final assistant text plus a log of every tool invocation.
-    """
-    cfg = config or LLMConfig()
-    client = OpenAI(api_key=cfg.api_key, base_url=cfg.base_url)
-    tools = get_tool_definitions()
-
-    messages: list[dict] = [
-        {"role": "system", "content": system_prompt},
-        {"role": "user", "content": user_prompt},
-    ]
-    tool_call_log: list[ToolCallResult] = []
-
-    # Loop: the model may make multiple rounds of tool calls
-    for _ in range(10):  # safety cap
-        for attempt in range(4):
-            try:
-                response = client.chat.completions.create(
-                    model=cfg.model,
-                    temperature=cfg.temperature,
-                    max_tokens=cfg.max_tokens,
-                    messages=messages,
-                    tools=tools,
-                    tool_choice="auto",
-                )
-                break
-            except Exception as e:
-                err_str = str(e)
-                if ("429" in err_str or "rate" in err_str.lower()) and attempt < 3:
-                    time.sleep(12 * (attempt + 1))
-                else:
-                    raise
-        msg = response.choices[0].message
-
-        # If the model has no tool calls, we're done
-        if not msg.tool_calls:
-            return AgentResponse(
-                final_text=msg.content or "",
-                tool_calls=tool_call_log,
-                raw_messages=messages + [{"role": "assistant", "content": msg.content}],
-            )
-
-        # Process each tool call
-        messages.append(msg.model_dump(exclude_unset=True))
-
-        for tc in msg.tool_calls:
-            args = json.loads(tc.function.arguments)
-            try:
-                result_json = dispatch_tool_call(tc.function.name, args)
-                success = True
-                error = None
-            except Exception as e:
-                result_json = json.dumps({"error": str(e)})
-                success = False
-                error = str(e)
-
-            tool_call_log.append(
-                ToolCallResult(
-                    tool_name=tc.function.name,
-                    arguments=args,
-                    result_json=result_json,
-                    success=success,
-                    error=error,
-                )
-            )
-            messages.append(
-                {
-                    "role": "tool",
-                    "tool_call_id": tc.id,
-                    "content": result_json,
-                }
-            )
-
-    # Fell through the safety cap
-    return AgentResponse(
-        final_text="[Agent exceeded maximum tool-call rounds]",
-        tool_calls=tool_call_log,
-        raw_messages=messages,
-    )
+    """Single-turn convenience wrapper around ReActAgent."""
+    agent = ReActAgent(config=config or LLMConfig(), system_prompt=system_prompt)
+    return agent.ask(user_prompt)

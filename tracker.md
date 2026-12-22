@@ -10,25 +10,26 @@
 
 ## 0. Current Session Handoff (Agent: Read First)
 
-- **Last Updated:** 2026-12-21
-- **Latest Git Commit:** `df17e30` (code commit: `1d3c4b5`, pushed to `origin/main`)
-- **Active Week:** **Week 3 — Manual ReAct Loop (Ready to Start — Concept First)**
-- **Exact Next Step:** Explain **Week 3 concepts** (manual ReAct loop: call → observe → act → repeat, stop conditions/safety caps, conversation state memory, and loop vs. framework trade-offs) and discuss design before writing any Week 3 code.
+- **Last Updated:** 2026-12-22
+- **Latest Git Commit:** `df17e30` (Week 3 code/docs uncommitted in working tree)
+- **Active Week:** **Week 4 — Secure MCP Server for Ledger (Ready to Start — Concept First)**
+- **Exact Next Step:** Quick 2-minute gap check on Week 3/Week 2 weak spots (`max_turns` eviction vs. loop stop, `repeated_tool_call` compact turn, `raise_for_status()`, and `PRICE_SOURCE=mock` = price API not LLM quota), then start **Week 4 concepts** (MCP architecture, read-only DB roles, parameterized SQL, `stdio` vs. HTTP transport).
 - **Latest Verification:**
-  - **Week 2 Knowledge Test:** **`89 / 100`** (`4.0 / 5` avg confidence; **+25 pts** jump from Week 1's `64/100`!)
-  - `pytest tests/ -q`: **30 / 30 passing** (`0.53s`, 0 API calls)
-  - Live E2E check (`PRICE_SOURCE=live`, `gemini-3.5-flash-lite`, ~2 LLM calls): `get_portfolio_valuation` succeeded end-to-end (`default` = `$115,506.70`, Equity largest dollar gain `$21,780.00`).
+  - **Week 3 Knowledge Test:** **`76.5 / 100`** (`3.3 / 5` avg confidence; Q1 15/15, Q2 14/15, Q5 9/10)
+  - `pytest tests/ -q`: **37 / 37 passing** (`0.71s`, 0 API calls)
+  - Live 3-turn E2E smoke test (`PRICE_SOURCE=mock`, `ReActAgent(full_recent_turns=2)`, ~5 LLM calls): Turn 1 fetched `get_portfolio_valuation` (`$118,207.75`), Turn 2 answered from memory (`0` tool calls, `BTC-USD +$13,216.05`), Turn 3 reused `default` and fetched `conservative` (`$105,814.00`).
   - Baseline eval (`make eval`, Week 1): **24 / 25 (96.0%)** on `gemini-3.5-flash-lite` (commit `84240f7`; `edge_ambiguous` is a known eval-spec false negative).
 - **Strong Areas (Demonstrated):**
+  - ReAct loop flow, termination & exact multi-turn message trace (Week 3: **Q1 15/15, Q2 14/15**)
+  - Tokens vs. calls eval methodology & quadratic history tax (Week 3: **Q5 9/10**)
+  - Silent-failure awareness for `average_cost` fallback (Week 2/3 callback: **5/5**)
   - Multi-tool chaining: Python compute tool vs. LLM-chained (Week 2: **25/25, 5/5** — interview-ready!)
   - Provider abstraction, dependency injection & composite routing (Week 2: **21.5/25, 4/5**)
-  - Safe mock boundaries & silent-failure awareness (Week 2: **18/20, 4/5**)
-  - Evals, non-determinism, false negatives & rate-limit/quota strategy (Week 1: **4/5**)
-  - Defense-in-depth (`strict: True` + server-side Pydantic validation) — much sharper on Week 2 callback (13.5/15)
 - **Weak Spots / Revisit List:**
-  - **`requests.raise_for_status()`** — remember HTTP `4xx`/`5xx` responses do *not* raise automatically without it (Week 2 Q7)
-  - Explicitly connecting **`mock` default → eval reproducibility** (not just avoiding network load; prevents drifting prices from breaking regression comparisons — Week 2 Q1 & Q8)
-  - Production silent-fallback pattern: surface `errors` or `price_stale=True` rather than silently substituting `average_cost` (Week 2 Q6)
+  - **`PRICE_SOURCE=mock` ≠ saving LLM calls** + **`cases × steps/case` quota math** (`make eval` with 25 cases ≈ **49–50** Gemini requests when cases do 1 tool call, not 25; `mock` isolates market price APIs for reproducible eval scores)
+  - **`resp.raise_for_status()`** — knows `requests.get()` won't raise automatically; lock in the exact helper name (Week 3 Q7)
+  - **Compact turn on `repeated_tool_call` abort** + **why malformed JSON skips `seen_calls`** (Week 3 Q3)
+  - **Concrete framework capabilities** for interviews: checkpointing, HITL pause/resume interrupts, branching/subgraphs, standardized streaming/tracing (Week 3 Q6)
   - Backlog cleanup: `edge_ambiguous` assertion in [evals/prompts/eval_cases.py](evals/prompts/eval_cases.py)
 - **Repo Rules to Remember:**
   - Learning-first: **concept → discussion → code → test → weekly in-depth test → update `tracker.md`**.
@@ -54,8 +55,8 @@
 |---:|---|---|---:|---|---|
 | 1 | Pydantic, Trustworthy Evals & Baseline Metrics | ✅ Done | **4.0/5** (Test: 64/100 → MCQ: 5/5) | **24/25 (96.0%)** on `gemini-3.5-flash-lite` | [docs/notes_week1.md](docs/notes_week1.md) |
 | 2 | Capstone Setup & Multi-Asset APIs | ✅ Done | **4.0/5** (Test: 89/100) | Live E2E ✓ (`gemini-3.5-flash-lite`, `get_portfolio_valuation`, `PRICE_SOURCE=live`) · `pytest` 30/30 | [docs/notes_week2.md](docs/notes_week2.md) |
-| 3 | Manual ReAct Loop | 🟡 Up Next | _/5 | — | Concept discussion first |
-| 4 | Secure MCP Server for Ledger | ⬜ Not Started | _/5 | — | — |
+| 3 | Manual ReAct Loop | ✅ Done | **3.3/5** (Test: 76.5/100) | Live 3-turn E2E ✓ (`ReActAgent`, Option C reused Turn 1 tool output) · `pytest` 37/37 | [docs/notes_week3.md](docs/notes_week3.md) |
+| 4 | Secure MCP Server for Ledger | 🟡 Up Next | _/5 | — | Concept discussion first |
 | 5 | MCP Integration & Advanced Evals | ⬜ Not Started | _/5 | — | — |
 | 6 | Golden Evals & `pgvector` | ⬜ Not Started | _/5 | — | — |
 | 7 | RRF Hybrid Search | ⬜ Not Started | _/5 | — | — |
@@ -87,6 +88,7 @@ Source of truth: [evals/results/eval_log.csv](evals/results/eval_log.csv)
 |---:|---|---:|---:|---|---|
 | 1 | 2026-12-21 | **64 / 100** → **5/5 MCQ** | **4.0 / 5** | All 5 Week 1 areas locked in after gap review & MCQ re-check | Minor follow-up: practice explaining `dispatch_tool_call` + defense-in-depth out loud for interviews (4→5) |
 | 2 | 2026-12-21 | **89 / 100** | **4.0 / 5** | Multi-tool chaining (**25/25**), Provider abstraction & DI (**21.5/25**), Mock boundaries & silent failures (**18/20**), Week 1 defense-in-depth callback (**13.5/15**) | Remember `resp.raise_for_status()` (Q7), tie `mock` default directly to eval reproducibility (Q1/Q8), surface fallback flags/errors instead of silent `average_cost` (Q6) |
+| 3 | 2026-12-22 | **76.5 / 100** | **3.3 / 5** | ReAct loop & termination (**15/15**), exact multi-turn message trace (**14/15**), tokens-vs-calls eval design (**9/10**), `average_cost` silent-failure callback (**5/5**) | Compact turn on `repeated_tool_call` abort & malformed JSON `seen_calls` skip (Q3), `max_turns` evicts oldest turn (doesn't stop loop) (Q4), concrete framework features (Q6), `resp.raise_for_status()` (Q7), `PRICE_SOURCE=mock` = price API reproducibility NOT LLM quota (Q8) |
 
 ---
 
@@ -105,9 +107,9 @@ Use this after each week to verify you *learned* the concept rather than just sh
 | 2 | Multi-tool chaining ("compute" tool vs. raw lookup / LLM-chained) | [x] | [x] | [x] | 5/5 | [notes_week2.md](docs/notes_week2.md) — interview-ready (`25/25`) |
 | 2 | API sandboxing & mock-vs-live boundaries | [x] | [x] | [x] | 4/5 | [notes_week2.md](docs/notes_week2.md) — great silent-failure intuition |
 | 2 | HTTP client trade-offs (`urllib.request` vs. `requests`) | [x] | [x] | [ ] | 3/5 | [notes_week2.md](docs/notes_week2.md) — revisit `resp.raise_for_status()` + stdlib zero-dep trade-off |
-| 3 | Manual ReAct loop (plan → act → observe → repeat) | [ ] | [ ] | [ ] | _/5 | — |
-| 3 | Conversation state memory & safety caps | [ ] | [ ] | [ ] | _/5 | — |
-| 3 | Custom loop vs. framework (LangGraph / Claude SDK) | [ ] | [ ] | [ ] | _/5 | — |
+| 3 | Manual ReAct loop (plan → act → observe → repeat) | [x] | [x] | [x] | 4/5 | [notes_week3.md](docs/notes_week3.md) — Q1 `15/15`, Q2 `14/15` |
+| 3 | Conversation state memory & safety caps | [x] | [x] | [ ] | 3/5 | [notes_week3.md](docs/notes_week3.md) — revisit compact abort turn & `max_turns` eviction |
+| 3 | Custom loop vs. framework (LangGraph / Claude SDK) | [x] | [ ] | [ ] | 3/5 | [notes_week3.md](docs/notes_week3.md) — learn 2–3 concrete framework triggers |
 | 4 | MCP protocol (resources, tools, host/client/server) | [ ] | [ ] | [ ] | _/5 | — |
 | 4 | Read-only DB roles & parameterized SQL queries | [ ] | [ ] | [ ] | _/5 | — |
 | 4 | `stdio` vs. HTTP MCP transports | [ ] | [ ] | [ ] | _/5 | — |
@@ -177,11 +179,13 @@ Use this after each week to verify you *learned* the concept rather than just sh
 
 ---
 
-### Week 3: Manual ReAct Loop — `⬜ Not Started`
-- [ ] Basic ~100-line ReAct loop (call → execute → append → repeat)
-- [ ] Simple conversation state memory across turns
+### Week 3: Manual ReAct Loop — `✅ Done`
+- [x] Basic ~150-line ReAct loop ([src/agent/react_agent.py](src/agent/react_agent.py)) with `stop_reason`, `ReActStep` trace, malformed JSON recovery, warn-once duplicate guard, and graceful `max_steps` synthesis
+- [x] Hybrid Option C conversation state memory (`ConversationMemory`, atomic `Turn` objects, `full_recent_turns=2`, `max_turns=10`) + multi-turn CLI ([src/agent/chat_demo.py](src/agent/chat_demo.py))
+- [x] Backwards-compatible `run_agent()` wrapper in [src/agent/llm_client.py](src/agent/llm_client.py) + 0-call unit tests ([tests/test_react_agent.py](tests/test_react_agent.py)) (`37/37` passing) + live 3-turn Gemini E2E smoke test
 - [ ] *(Optional)* Time-boxed 1–2 hour port to LangGraph or Claude SDK
-- [ ] Study notes (`docs/notes_week3.md`)
+- [x] Study notes ([docs/notes_week3.md](docs/notes_week3.md))
+- [x] Week 3 In-Depth Knowledge Test *(76.5/100, 3.3/5)*
 
 ---
 
